@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Webpack App</title>
+  </head>
+  <body>
+    <div
+      id="container"
+      style="width: 100vw; height: 100vh;background-color: black;"
+    >
+
+    </div>
+
+    <!-- 省份信息面板 -->
+    <div id="province-info" style="
+      position: fixed; top: 30px; right: 30px; z-index: 10;
+      background: rgba(0,20,50,0.85); border: 1px solid rgba(0,200,255,0.3);
+      border-radius: 8px; padding: 16px 20px; color: #8cf;
+      font-family: 'PingFang SC','Microsoft YaHei',sans-serif;
+      font-size: 14px; pointer-events: none; opacity: 0;
+      transition: opacity 0.3s; backdrop-filter: blur(10px);
+      box-shadow: 0 0 20px rgba(0,150,255,0.1);
+    ">
+      <div style="font-size:18px;margin-bottom:6px;color:#fff;text-shadow:0 0 10px rgba(0,200,255,0.5);" id="pi-name">--</div>
+      <div>温度: <span style="color:#ff9;font-size:16px;" id="pi-temp">--</span>°C</div>
+      <div>凸起: <span style="color:#6af;" id="pi-height">--</span></div>
+    </div>
+
+    <!-- 温度图例 -->
+    <div style="
+      position: fixed; bottom: 40px; left: 30px; z-index: 10;
+      display: flex; align-items: flex-end; gap: 8px;
+      pointer-events: none;
+    ">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <span style="color:#fff;font-size:13px;font-weight:bold;text-shadow:0 0 8px rgba(0,150,255,0.6);">温</span>
+        <span style="color:#fff;font-size:13px;font-weight:bold;text-shadow:0 0 8px rgba(0,150,255,0.6);">度</span>
+        <span style="color:#fff;font-size:13px;font-weight:bold;text-shadow:0 0 8px rgba(0,150,255,0.6);">℃</span>
+      </div>
+      <div style="
+        width: 18px; height: 180px; border-radius: 4px;
+        background: linear-gradient(to top, #0033cc, #3399ff, #33cc66, #ccff00, #ff9900, #ff3300, #cc0000);
+        border: 1px solid rgba(0,200,255,0.3);
+        box-shadow: 0 0 15px rgba(0,150,255,0.2);
+      "></div>
+      <div style="display:flex;flex-direction:column;justify-content:space-between;height:180px;">
+        <span style="color:rgba(200,220,255,0.7);font-size:11px;">40°+</span>
+        <span style="color:rgba(200,220,255,0.7);font-size:11px;">35°</span>
+        <span style="color:rgba(200,220,255,0.7);font-size:11px;">30°</span>
+        <span style="color:rgba(200,220,255,0.7);font-size:11px;">25°</span>
+        <span style="color:rgba(200,220,255,0.7);font-size:11px;">20°</span>
+        <span style="color:rgba(200,220,255,0.7);font-size:11px;">15°</span>
+        <span style="color:rgba(200,220,255,0.7);font-size:11px;">10°</span>
+      </div>
+    </div>
+
+    <script type="module">
+      import Earth from "./dist/earth.min.js";
+
+        //城市列表（来自业务系统）
+    var cityList = {
+      北京: { name: "北京", longitude: 116.3, latitude: 39.9 },
+      上海: { name: "上海", longitude: 121.0, latitude: 31.0 },
+      西安: { name: "西安", longitude: 108.0, latitude: 34.0 },
+      成都: { name: "成都", longitude: 103.0, latitude: 31.0 },
+      乌鲁木齐: { name: "乌鲁木齐", longitude: 87.0, latitude: 43.0 },
+      拉萨: { name: "拉萨", longitude: 91.06, latitude: 29.36 },
+      广州: { name: "广州", longitude: 113.0, latitude: 23.06 },
+      哈尔滨: { name: "哈尔滨", longitude: 127.0, latitude: 45.5 },
+      沈阳: { name: "沈阳", longitude: 123.43, latitude: 41.8 },
+      武汉: { name: "武汉", longitude: 114.0, latitude: 30.0 },
+      海口: { name: "海口", longitude: 110.0, latitude: 20.03 },
+      纽约: { name: "纽约", longitude: -74.5, latitude: 40.5 },
+      伦敦: { name: "伦敦", longitude: 0.1, latitude: 51.3 },
+      巴黎: { name: "巴黎", longitude: 2.2, latitude: 48.5 },
+      开普敦: { name: "开普敦", longitude: 18.25, latitude: -33.5 },
+      悉尼: { name: "悉尼", longitude: 151.1, latitude: -33.51 },
+      东京: { name: "东京", longitude: 139.69, latitude: 35.69 },
+      里约热内卢: { name: "里约热内卢", longitude: -43.11, latitude: -22.54 },
+    };
+
+    //城市之间的连线，可以定义颜色（数据来自业务系统）
+    var bizLines = [
+      {
+        from: "北京",
+        to: [
+          "上海",
+          "西安",
+          "成都",
+          "乌鲁木齐",
+          "拉萨",
+          "广州",
+          "哈尔滨",
+          "沈阳",
+          "武汉",
+          "海口",
+          "纽约",
+          "伦敦",
+          "巴黎",
+          "开普敦",
+          "悉尼",
+          "东京",
+          "里约热内卢",
+        ],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "上海",
+        to: [
+          "北京",
+          "上海",
+          "西安",
+          "成都",
+          "乌鲁木齐",
+          "拉萨",
+          "广州",
+          "哈尔滨",
+          "沈阳",
+          "武汉",
+          "海口",
+          "纽约",
+          "伦敦",
+          "巴黎",
+          "开普敦",
+          "悉尼",
+          "东京",
+          "里约热内卢",
+        ],
+        color: `rgba(255, 216, 0, 1)`,
+      },
+      {
+        from: "西安",
+        to: ["北京", "上海", "成都", "广州", "乌鲁木齐", "海口"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "成都",
+        to: ["北京", "上海", "广州", "武汉", "海口", "纽约", "悉尼"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "乌鲁木齐",
+        to: ["北京", "上海", "西安"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "广州",
+        to: [
+          "北京",
+          "上海",
+          "成都",
+          "拉萨",
+          "武汉",
+          "海口",
+          "纽约",
+          "伦敦",
+          "巴黎",
+          "悉尼",
+          "东京",
+          "里约热内卢",
+        ],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      { from: "哈尔滨", to: ["北京", "沈阳"], color: `rgba(255, 147, 0, 1)` },
+      { from: "沈阳", to: ["北京", "哈尔滨"], color: `rgba(255, 147, 0, 1)` },
+      {
+        from: "海口",
+        to: ["北京", "上海", "成都", "广州"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "纽约",
+        to: ["北京", "上海", "成都", "广州"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "伦敦",
+        to: ["北京", "上海", "广州"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "巴黎",
+        to: ["北京", "上海", "广州"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      { from: "开普敦", to: ["北京", "上海"], color: `rgba(255, 147, 0, 1)` },
+      {
+        from: "悉尼",
+        to: ["北京", "上海", "成都", "广州"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "东京",
+        to: ["北京", "上海", "广州"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+      {
+        from: "里约热内卢",
+        to: ["北京", "上海", "广州"],
+        color: `rgba(255, 147, 0, 1)`,
+      },
+    ];
+
+      let e = new Earth("container",cityList,bizLines,{autoRotate:false,zoomChina:false,starBackground:true,orbitControlConfig:{enableRotate:true}});
+      e.load()
+    </script>
+  </body>
+
+  <style>
+    body {
+      margin: 0;
+    }
+  </style>
+</html>
